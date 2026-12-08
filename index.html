@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b14"><title>Rahul AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090b14;--panel:#111522;--line:#252b3b;--muted:#9ba5bb;--text:#f5f7ff;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29235a 0,transparent 48%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial;min-height:100vh}
+.app{max-width:980px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:18px}
+header{display:flex;align-items:center;gap:12px;padding:8px 4px 18px;border-bottom:1px solid var(--line)}
+.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#7665ff,#23c9d7);font-size:22px;box-shadow:0 0 30px #7665ff55}
+h1{font-size:18px;margin:0}header small{color:var(--muted)}.status{margin-left:auto;color:#7ee4b2;font-size:12px}
+main{flex:1;display:flex;flex-direction:column;padding:28px 0 18px}.welcome{text-align:center;margin:auto auto 28px;max-width:600px}.orb{width:74px;height:74px;border-radius:25px;margin:0 auto 18px;background:conic-gradient(from 30deg,#21d6d0,#8b70ff,#ec7bd5,#21d6d0);display:grid;place-items:center;box-shadow:0 0 55px #8b70ff55;font-size:35px}
+h2{font-size:clamp(25px,5vw,38px);margin:0 0 10px}.welcome p{color:var(--muted);line-height:1.6;margin:0}
+.suggestions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 auto 24px;width:min(100%,650px)}
+.suggestions button{background:#111522;border:1px solid var(--line);color:#dce2f5;text-align:left;padding:14px;border-radius:14px;cursor:pointer}.suggestions button:hover{border-color:#8174ff}
+.chat{width:min(100%,740px);margin:0 auto;display:flex;flex-direction:column;gap:14px}.msg{padding:13px 16px;border-radius:17px;line-height:1.6;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#5145a8}.bot{align-self:flex-start;background:#151b2a;border:1px solid var(--line)}.error{color:#ffb4b4;border-color:#70414a}
+.composer{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 24%);padding:14px 0 8px}.inputwrap{max-width:740px;margin:auto;display:flex;gap:9px;align-items:end;background:#121827;border:1px solid #343b50;border-radius:20px;padding:9px;box-shadow:0 10px 35px #0006}
+textarea{flex:1;resize:none;max-height:140px;min-height:42px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:10px}
+.iconbtn,.send{border:0;border-radius:13px;width:42px;height:42px;cursor:pointer;background:#252d40;color:white;font-size:18px}.send{background:linear-gradient(135deg,#7968ff,#4c9fff);font-size:16px;font-weight:700}.send:disabled{opacity:.5;cursor:wait}
+.note{text-align:center;color:#7f899f;font-size:11px;margin-top:9px}
+.toolbar{display:flex;gap:8px}.tool{border:1px solid var(--line);background:#111522;color:#cbd3e8;border-radius:10px;padding:8px 11px;cursor:pointer;font-size:12px}
+@media(max-width:520px){.app{padding:12px}.suggestions{grid-template-columns:1fr}.welcome{margin-top:12vh}.msg{max-width:96%}}
+</style>
+</head>
+<body><div class="app">
+<header><div class="logo">✦</div><div><h1>Rahul AI</h1><small>Your AI assistant</small></div><div class="status">● Ready</div></header>
+<main><section class="welcome" id="welcome"><div class="orb">✧</div><h2>What can I help with?</h2><p>Ask anything, explore an idea, or get help with something you’re working on.</p></section>
+<section class="suggestions" id="suggestions">
+<button data-prompt="Explain artificial intelligence in simple words">✧ Explain something simply</button>
+<button data-prompt="Give me creative ideas for a project">✎ Brainstorm ideas</button>
+<button data-prompt="Help me write a polite message">▤ Write a message</button>
+<button data-prompt="Give me a short study plan for today">◷ Make a study plan</button>
+</section><section class="chat" id="chat" aria-live="polite"></section></main>
+<div class="composer"><div class="inputwrap"><button class="iconbtn" id="mic" title="Voice input">🎙</button><textarea id="prompt" rows="1" placeholder="Message Rahul AI…"></textarea><button class="send" id="send" title="Send">➤</button></div><div class="note">AI responses are generated through your configured Gemini API. Check important information.</div><div class="toolbar" style="justify-content:center;margin-top:10px"><button class="tool" id="clear">New chat</button><button class="tool" id="export">Copy chat</button></div></div>
+</div>
+<script>
+const chat=document.getElementById('chat'),welcome=document.getElementById('welcome'),suggestions=document.getElementById('suggestions'),input=document.getElementById('prompt'),sendBtn=document.getElementById('send');
+let history=[];
+function add(text,who,extra=''){const el=document.createElement('div');el.className='msg '+who+' '+extra;el.textContent=text;chat.appendChild(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});return el;}
+async function send(q){q=(q||input.value).trim();if(!q||sendBtn.disabled)return;welcome.style.display='none';suggestions.style.display='none';add(q,'user');input.value='';history.push({role:'user',text:q});sendBtn.disabled=true;const pending=add('Thinking…','bot');
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Request failed');pending.textContent=data.answer;history.push({role:'model',text:data.answer});}
+catch(e){pending.textContent='Could not get a reply: '+e.message;pending.classList.add('error');history.pop();}
+finally{sendBtn.disabled=false;input.focus();}}
+sendBtn.onclick=()=>send();input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>send(b.dataset.prompt));
+document.getElementById('clear').onclick=()=>{history=[];chat.innerHTML='';welcome.style.display='';suggestions.style.display='';input.focus();};
+document.getElementById('export').onclick=async()=>{const transcript=history.map(m=>(m.role==='user'?'You: ':'Rahul AI: ')+m.text).join('\n\n');try{await navigator.clipboard.writeText(transcript);alert('Chat copied.');}catch{alert('Clipboard unavailable in this browser.');}};
+document.getElementById('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Voice input is not supported in this browser. Try Chrome.','bot');return;}const r=new SR();r.lang='en-IN';r.onresult=e=>{input.value=e.results[0][0].transcript;send();};r.start();};
+</script></body></html>
